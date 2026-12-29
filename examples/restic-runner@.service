@@ -1,0 +1,10 @@
+# systemctl enable --now restic-runner@home.timer
+[Unit]
+Description=restic-runner backup set %i
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/restic-runner/env
+ExecStart=/usr/local/bin/restic-runner -c /etc/restic-runner/restic-runner.toml backup %i --apply
+Nice=10
+IOSchedulingClass=idle

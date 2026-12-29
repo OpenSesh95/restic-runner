@@ -1,0 +1,19 @@
+# restic-runner example. The repository location and password are NOT here:
+# set RESTIC_REPOSITORY and RESTIC_PASSWORD_FILE (or RESTIC_PASSWORD_COMMAND) in the environment,
+# exactly as restic itself expects.
+
+[general]
+restic = "restic"
+receipts = "/var/log/restic-runner/receipts.jsonl"
+excludes = ["*.tmp", "*.swp", ".Trash*"]
+
+[sets.home]
+paths = ["/home/me"]
+excludes = ["/home/me/.cache", "/home/me/Downloads", "node_modules", ".venv"]
+tags = ["laptop"]
+keep = { daily = 7, weekly = 4, monthly = 12 }
+
+[sets.server-config]
+paths = ["/etc", "/srv/compose"]
+one_file_system = true
+keep = { daily = 14, monthly = 6 }
