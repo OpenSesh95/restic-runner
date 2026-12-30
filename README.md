@@ -4,6 +4,30 @@
 
 Restic is excellent; the shell scripts around it usually aren't. They hide excludes in a heredoc, swallow exit code 3 ("snapshot made, but some files couldn't be read"), and never tell you *which* files. This fixes those three things and nothing else.
 
+## 🏗️ Architecture
+
+A named set from the TOML file is turned into an exact restic argv and printed. Only with `--apply` does it run; restic's JSON output is parsed into a verdict, an optional receipt line is written, and restic's exit code is passed through.
+
+```mermaid
+flowchart LR
+    toml[/"restic-runner.toml<br/>named sets"/] --> load["config.py load()"]
+    load --> cli["restic-runner list / plan / backup / forget"]
+    cli --> plan["plan.py<br/>backup_argv() · forget_argv()"]
+    plan -->|"show(): printed argv"| print["stdout"]
+    plan --> apply{"--apply?"}
+    apply -->|no| stop["print only, exit 0"]
+    apply -->|yes| execute["run.py execute()"]
+    execute -->|subprocess| restic["restic binary<br/>RESTIC_REPOSITORY, RESTIC_PASSWORD_FILE"]
+    restic -->|"--json stream"| parse["parse_stream()<br/>OK · PARTIAL · FAILED + skipped paths"]
+    parse --> receipt[("receipts JSONL<br/>write_receipt()")]
+    parse -->|"exit 0 / 1 / 3"| scheduler["scheduler or systemd timer"]
+```
+
+- `src/restic_runner/config.py`: `BackupSet`, `Config`, `load()`
+- `src/restic_runner/plan.py`: argv builders; `forget` refuses a set with no keep policy and is scoped to `set:<name>`
+- `src/restic_runner/run.py`: `execute()`, `parse_stream()`, `write_receipt()`
+- `src/restic_runner/cli.py`: `list`, `plan`, `backup`, `forget`
+
 ## What it does
 
 - **Named sets** in one TOML file: paths, excludes, exclude-if-present markers, tags, retention.
